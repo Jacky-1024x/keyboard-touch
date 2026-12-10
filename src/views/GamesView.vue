@@ -3,15 +3,15 @@ import AppHeader from '@/components/AppHeader.vue'
 
 const balloonModes = [
   { mode: 'letter', title: '字母气球', desc: '打出气球上的字母', icon: '🅰️' },
-  { mode: 'word', title: '单词气球', desc: '英文单词（带中文）', icon: '🔤' },
-  { mode: 'zh-en', title: '看中文打英文', desc: '只显示中文，考考你', icon: '🧠' },
+  { mode: 'word', title: '单词气球', desc: '五年级上册单词，可换其他分类', icon: '🔤' },
+  { mode: 'zh-en', title: '看中文打英文', desc: '五年级上册，只显示中文', icon: '🧠' },
   { mode: 'pinyin', title: '拼音气球', desc: '看汉字打拼音', icon: '🀄' },
 ]
 
 const moreGames = [
-  { to: '/games/mole', title: '打地鼠', icon: '🐹', desc: '地鼠举着字母冒出来' },
+  { to: '/games/mole', title: '打地鼠', icon: '🐹', desc: '基准键开局，目录可换五年级上册' },
   { to: '/games/race', title: '打字赛车', icon: '🏎️', desc: '打得越快车越快' },
-  { to: '/games/space', title: '太空保卫战', icon: '🚀', desc: '打出单词击落陨石' },
+  { to: '/games/space', title: '太空保卫战', icon: '🚀', desc: '五年级上册单词击落陨石' },
 ]
 </script>
 

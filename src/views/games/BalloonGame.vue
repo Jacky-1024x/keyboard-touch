@@ -2,11 +2,12 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppHeader from '@/components/AppHeader.vue'
+import ArticleCatalog from '@/components/ArticleCatalog.vue'
 import ResultDialog from '@/components/ResultDialog.vue'
 import { useKeyboardInput } from '@/core/use-keyboard-input'
 import { sound } from '@/core/sound'
 import { addRecord } from '@/stores/records'
-import { ALL_WORDS } from '@/data/words-en'
+import { BALLOON_WORD_CATALOG, catalogItem, englishWords } from '@/core/game-catalogs'
 import { ZH_GAME_WORDS } from '@/data/words-zh'
 
 type Mode = 'letter' | 'word' | 'zh-en' | 'pinyin'
@@ -71,6 +72,14 @@ const speedPerSec = computed(() => Math.min(0.16, 0.055 + (game.level - 1) * 0.0
 const spawnInterval = computed(() => Math.max(1200, 2500 - (game.level - 1) * 80))
 const maxBalloons = computed(() => Math.min(8, 3 + Math.floor((game.level - 1) / 2)))
 const isPinyin = computed(() => props.mode === 'pinyin')
+const usesWords = computed(() => props.mode === 'word' || props.mode === 'zh-en')
+const bookId = ref(BALLOON_WORD_CATALOG[0]?.id ?? 'grade5')
+const catalogOpen = ref(false)
+const currentBook = computed(() => catalogItem(BALLOON_WORD_CATALOG, bookId.value))
+
+function wordSource() {
+  return englishWords(currentBook.value)
+}
 
 function makeItem(): Pick<Balloon, 'label' | 'sub' | 'target'> {
   switch (props.mode) {
@@ -78,13 +87,14 @@ function makeItem(): Pick<Balloon, 'label' | 'sub' | 'target'> {
       const ch = String.fromCharCode(97 + Math.floor(Math.random() * 26))
       return { label: ch.toUpperCase(), target: ch }
     }
-    case 'word': {
-      const w = ALL_WORDS[Math.floor(Math.random() * ALL_WORDS.length)]
-      return { label: w.en, sub: w.zh, target: w.en }
-    }
+    case 'word':
     case 'zh-en': {
-      const w = ALL_WORDS[Math.floor(Math.random() * ALL_WORDS.length)]
-      return { label: w.zh, sub: `${w.en[0]}${'_'.repeat(w.en.length - 1)}`, target: w.en }
+      const pool = wordSource()
+      const w = pool[Math.floor(Math.random() * pool.length)]
+      if (props.mode === 'zh-en') {
+        return { label: w.zh, sub: `${w.en[0]}${'_'.repeat(Math.max(0, w.en.length - 1))}`, target: w.en }
+      }
+      return { label: w.en, sub: w.zh, target: w.en }
     }
     case 'pinyin': {
       const pool = game.level <= 2 ? ZH_GAME_WORDS.filter((w) => w.length === 1) : ZH_GAME_WORDS
@@ -154,10 +164,15 @@ function resetLock() {
 }
 
 function onChar(ch: string) {
+  if (catalogOpen.value) return
   if (state.value === 'ready' && ch === ' ') return start()
   if (state.value !== 'playing') return
-  if (ch === ' ') return
-  ch = ch.toLowerCase()
+  const locked = balloons.value.find((b) => b.id === lockedId.value && !b.popped)
+  if (ch === ' ') {
+    if (!locked || locked.target[buffer.value.length] !== ' ') return
+  } else {
+    ch = ch.toLowerCase()
+  }
   game.keystrokes++
 
   let target = balloons.value.find((b) => b.id === lockedId.value && !b.popped)
@@ -234,7 +249,7 @@ function gameOver() {
   sound.fail()
   addRecord({
     kind: '打字游戏',
-    title: `气球大作战 · ${MODE_TITLES[props.mode]}`,
+    title: `气球大作战 · ${MODE_TITLES[props.mode]}${usesWords.value ? ` · ${currentBook.value.title}` : ''}`,
     speed: result.value.speed,
     speedUnit: result.value.unit,
     accuracy: result.value.accuracy,
@@ -247,11 +262,26 @@ function goBack() {
   router.push('/games')
 }
 
+function selectBook(id: string) {
+  catalogOpen.value = false
+  if (id === bookId.value) return
+  bookId.value = id
+  if (state.value === 'playing' || state.value === 'over') start()
+}
+
 useKeyboardInput({
   onChar,
-  onBackspace: () => resetLock(),
-  onEnter: () => (state.value === 'over' || state.value === 'ready') && start(),
-  onEscape: goBack,
+  onBackspace: () => {
+    if (!catalogOpen.value) resetLock()
+  },
+  onEnter: () => {
+    if (catalogOpen.value) return
+    if (state.value === 'over' || state.value === 'ready') start()
+  },
+  onEscape: () => {
+    if (catalogOpen.value) catalogOpen.value = false
+    else goBack()
+  },
 })
 
 onMounted(async () => {
@@ -263,8 +293,9 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 
 <template>
   <div class="page">
-    <AppHeader :title="`🎈 ${MODE_TITLES[mode]}`" back="/games">
+    <AppHeader :title="`🎈 ${MODE_TITLES[mode]}`" :subtitle="usesWords ? currentBook.title : undefined" back="/games">
       <div class="hud">
+        <button v-if="usesWords" class="btn sm" type="button" @click="catalogOpen = true">📚 换词库</button>
         <span>⭐ {{ game.score }}</span>
         <span>🏅 第 {{ game.level }} 关 · 最多{{ maxBalloons }}球</span>
         <span v-if="game.combo > 1" class="combo">🔥 连击 ×{{ game.combo }}</span>
@@ -296,11 +327,16 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
         <div class="card start">
           <h2>🎈 {{ MODE_TITLES[mode] }}</h2>
           <p v-if="mode === 'pinyin'">看汉字，打出拼音（不用打声调，ü 用 v）</p>
-          <p v-else-if="mode === 'zh-en'">看中文，打出英文单词</p>
-          <p v-else>打出气球上的{{ mode === 'letter' ? '字母' : '单词' }}，别让气球飞走！</p>
-          <button class="btn primary" :disabled="state === 'loading'" @click="start">
-            {{ state === 'loading' ? '加载中…' : '按空格键开始' }}
-          </button>
+          <p v-else-if="mode === 'zh-en'">看中文，打出英文单词。短语里的空格也要打。</p>
+          <p v-else-if="mode === 'word'">打出气球上的单词，下面是中文。短语里的空格也要打。</p>
+          <p v-else>打出气球上的字母，别让气球飞走！</p>
+          <p v-if="usesWords" class="now">当前：{{ currentBook.title }} · {{ currentBook.source }}</p>
+          <div class="actions">
+            <button v-if="usesWords" class="btn" type="button" @click="catalogOpen = true">📚 换词库</button>
+            <button class="btn primary" :disabled="state === 'loading'" @click="start">
+              {{ state === 'loading' ? '加载中…' : '按空格键开始' }}
+            </button>
+          </div>
         </div>
       </div>
     </main>
@@ -315,6 +351,16 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
       :duration-ms="result.ms"
       @again="start"
       @back="goBack"
+    />
+
+    <ArticleCatalog
+      v-if="usesWords"
+      :open="catalogOpen"
+      title="单词气球词库"
+      :items="BALLOON_WORD_CATALOG"
+      :current-id="bookId"
+      @close="catalogOpen = false"
+      @select="selectBook"
     />
   </div>
 </template>
@@ -375,9 +421,12 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 }
 
 .label {
-  font-size: 30px;
+  max-width: 9em;
+  font-size: 26px;
   font-weight: 800;
-  white-space: nowrap;
+  line-height: 1.15;
+  text-align: center;
+  white-space: pre-wrap;
 }
 
 .sub {
@@ -394,6 +443,20 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
   font-family: Menlo, monospace;
   font-size: 18px;
   color: #94a3b8;
+  white-space: pre-wrap;
+  text-align: center;
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.start p.now {
+  margin: -4px 0 16px;
+  color: inherit;
+  font-weight: 700;
 }
 
 .typed b {

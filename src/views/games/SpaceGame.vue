@@ -236,10 +236,14 @@ function onChar(ch: string) {
     if (ch === ' ') void start()
     return
   }
-  if (state.value !== 'playing' || ch === ' ') return
+  if (state.value !== 'playing') return
   const meteor = priority.value
   if (!meteor) return
-  ch = ch.toLowerCase()
+  if (ch === ' ') {
+    if (meteor.target[buffer.value.length] !== ' ') return
+  } else {
+    ch = ch.toLowerCase()
+  }
   game.keystrokes++
   if (meteor.target[buffer.value.length] !== ch) {
     game.errors++
@@ -418,7 +422,7 @@ onBeforeUnmount(() => {
           <div class="card start">
             <h2>🚀 太空保卫战</h2>
             <p v-if="isPinyin">陨石上同时写着汉字和拼音。打出完整拼音击落（不用声调，ü 用 v），必须先打最靠近地球的一颗。</p>
-            <p v-else>陨石上写着英文单词和中文意思。打出完整单词就能击落，必须先打最靠近地球的一颗。短词掉得更快。</p>
+            <p v-else>陨石上写着英文单词和中文意思。打出完整单词就能击落，必须先打最靠近地球的一颗。短语里的空格也要打，短词掉得更快。</p>
             <p class="now">当前：{{ piece.title }}</p>
             <div class="actions">
               <button class="btn" type="button" @click="catalogOpen = true">📚 目录</button>
@@ -557,9 +561,12 @@ onBeforeUnmount(() => {
 }
 
 .label {
+  max-width: 10em;
   font-size: 22px;
   font-weight: 800;
-  white-space: nowrap;
+  line-height: 1.15;
+  text-align: center;
+  white-space: pre-wrap;
 }
 
 .sub {

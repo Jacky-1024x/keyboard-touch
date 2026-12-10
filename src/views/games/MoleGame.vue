@@ -311,8 +311,13 @@ function onChar(ch: string) {
     if (ch === ' ') void start()
     return
   }
-  if (state.value !== 'playing' || ch === ' ') return
-  ch = ch.toLowerCase()
+  if (state.value !== 'playing') return
+  const ahead = currentMole.value
+  if (ch === ' ') {
+    if (!ahead || ahead.phase !== 'up' || targetOf(ahead)[ahead.progress] !== ' ') return
+  } else {
+    ch = ch.toLowerCase()
+  }
   game.keystrokes++
   const mole = currentMole.value
   if (!mole || mole.phase !== 'up') return missKey(ch)
@@ -499,7 +504,7 @@ onBeforeUnmount(() => {
         <div class="card start">
           <h2>🐹 打地鼠</h2>
           <p v-if="piece.kind === 'home'">地鼠举着基准键字母冒出来。打出你看见的字母就能打到它，缩回洞里会丢一颗心。</p>
-          <p v-else-if="piece.kind === 'en'">地鼠举着英文单词，下面是中文意思。打出完整单词才算打中，已经打对的字母会高亮。打错不计入。</p>
+          <p v-else-if="piece.kind === 'en'">地鼠举着英文单词，下面是中文意思。打出完整单词才算打中，已经打对的字母会高亮。短语里的空格也要打。打错不计入。</p>
           <p v-else>地鼠举着汉字和拼音。打出完整拼音才算打中（不标声调，ü 用 v），已经打对的拼音会高亮。打错不计入。</p>
           <p class="now">当前：{{ piece.title }}</p>
           <div class="actions">
@@ -656,6 +661,7 @@ onBeforeUnmount(() => {
 
 .word {
   font-size: clamp(16px, 2.4vh, 22px);
+  white-space: pre-wrap;
 }
 
 .spell {

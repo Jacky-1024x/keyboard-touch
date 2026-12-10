@@ -18,30 +18,52 @@ export interface GameCatalogItem {
 const ZH_SINGLE = ZH_GAME_WORDS.filter((word) => word.length === 1)
 const ZH_PHRASE = ZH_GAME_WORDS.filter((word) => word.length > 1)
 
+const ENGLISH_BOOKS: GameCatalogItem[] = WORD_BOOKS.map((book) => ({
+  id: `en:${book.id}`,
+  title: `${book.icon} ${book.title}`,
+  source: `${book.words.length} 个英文单词`,
+  kind: 'en' as const,
+  key: book.id,
+}))
+
+const ALL_ENGLISH: GameCatalogItem = {
+  id: 'en:all',
+  title: '全部英文单词',
+  source: `${ALL_WORDS.length} 个单词，打完整单词`,
+  kind: 'en',
+  key: 'all',
+}
+
 export const MOLE_CATALOG: GameCatalogItem[] = [
   { id: 'home', title: '基准键', source: 'ASDF JKL;', kind: 'home', key: 'home' },
-  { id: 'en:all', title: '全部英文单词', source: `${ALL_WORDS.length} 个单词，打完整单词`, kind: 'en', key: 'all' },
-  ...WORD_BOOKS.map((book) => ({
-    id: `en:${book.id}`,
-    title: `${book.icon} ${book.title}`,
-    source: `${book.words.length} 个英文单词`,
-    kind: 'en' as const,
-    key: book.id,
-  })),
+  ...ENGLISH_BOOKS,
+  ALL_ENGLISH,
   { id: 'zh:single', title: '常用单字', source: `${ZH_SINGLE.length} 个汉字，打完整拼音`, kind: 'zh', key: 'single' },
   { id: 'zh:phrase', title: '双字词语', source: `${ZH_PHRASE.length} 个词语，打完整拼音`, kind: 'zh', key: 'phrase' },
   { id: 'zh:all', title: '全部中文词语', source: `${ZH_GAME_WORDS.length} 个，汉字与拼音对照`, kind: 'zh', key: 'all' },
 ]
 
-export const SPACE_CATALOG: GameCatalogItem[] = [
-  { id: 'en:all', title: '全部英文单词', source: '打英文单词，下面是中文意思', kind: 'en', key: 'all' },
+/** 单词气球的词库。正在学的课本放在最前，最后一项是全部单词。 */
+export const BALLOON_WORD_CATALOG: GameCatalogItem[] = [
   ...WORD_BOOKS.map((book) => ({
-    id: `en:${book.id}`,
+    id: book.id,
     title: `${book.icon} ${book.title}`,
-    source: `${book.words.length} 个英文单词`,
+    source: `${book.words.length} 个单词`,
     kind: 'en' as const,
     key: book.id,
   })),
+  {
+    id: 'all',
+    title: '全部英文单词',
+    source: `${ALL_WORDS.length} 个单词`,
+    kind: 'en' as const,
+    key: 'all',
+  },
+]
+
+export const SPACE_CATALOG: GameCatalogItem[] = [
+  ...ENGLISH_BOOKS,
+  { ...ALL_ENGLISH, source: '打英文单词，下面是中文意思' },
   { id: 'zh:praise', title: '课堂评语', source: '结算里已有的表扬短句，打拼音', kind: 'zh', key: 'praise' },
   { id: 'zh:single', title: '常用单字', source: `${ZH_SINGLE.length} 个汉字，打整词拼音`, kind: 'zh', key: 'single' },
   { id: 'zh:phrase', title: '双字词语', source: `${ZH_PHRASE.length} 个词语，打整词拼音`, kind: 'zh', key: 'phrase' },
@@ -52,6 +74,7 @@ export function catalogItem(list: GameCatalogItem[], id: string) {
   return list.find((item) => item.id === id) ?? list[0]
 }
 
+/** 含带空格的短语。游戏里下一个字符是空格时要打空格。 */
 export function englishWords(item: GameCatalogItem): WordItem[] {
   if (item.kind !== 'en') return []
   if (item.key === 'all') return ALL_WORDS
