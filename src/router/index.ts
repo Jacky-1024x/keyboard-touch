@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
+import { GAMES_ENABLED, markGamesUnavailable } from '@/core/games-access'
 
 // 使用 hash 路由：纯静态部署、添加到主屏幕均无需服务端配置
 export const router = createRouter({
@@ -20,4 +21,10 @@ export const router = createRouter({
     { path: '/settings', component: () => import('@/views/SettingsView.vue') },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
+})
+
+router.beforeEach((to) => {
+  if (GAMES_ENABLED || !to.path.startsWith('/games')) return
+  markGamesUnavailable()
+  return { path: '/', replace: true }
 })

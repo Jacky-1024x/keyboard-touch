@@ -9,6 +9,7 @@ import {
   articlesOfCategory,
   type ZhCategoryId,
 } from '@/data/articles'
+import { lastZhArticleId } from '@/stores/zh-last'
 
 const props = defineProps<{ lang: 'en' | 'zh' }>()
 const router = useRouter()
@@ -32,7 +33,15 @@ const zhCount = computed(() =>
 function openZh(category: ZhCategoryId) {
   const list = articlesOfCategory('zh', category)
   if (!list.length) return
-  router.push(`/practice/${zhMode.value}/${list[0].id}`)
+  const saved = lastZhArticleId(category)
+  const article = list.find((item) => item.id === saved) ?? list[0]
+  router.push(`/practice/${zhMode.value}/${article.id}`)
+}
+
+function resumeTitle(category: ZhCategoryId) {
+  const saved = lastZhArticleId(category)
+  if (!saved) return ''
+  return articlesOfCategory('zh', category).find((item) => item.id === saved)?.title ?? ''
 }
 
 function openEn(id: string) {
@@ -42,9 +51,9 @@ function openEn(id: string) {
 
 <template>
   <div class="page">
-    <!-- 中文：四大分类，点进去自动进入第一篇 -->
+    <!-- 中文：四大分类，点进去接着上次的篇目 -->
     <template v-if="lang === 'zh'">
-      <AppHeader title="🀄 中文文章" subtitle="选分类后自动进入练习，可用目录切换篇目">
+      <AppHeader title="🀄 中文文章" subtitle="接着上次打开的那一篇，可用目录切换">
         <button class="btn sm" :class="{ on: zhMode === 'zh-pinyin' }" @click="zhMode = 'zh-pinyin'">拼音打字</button>
         <button class="btn sm" :class="{ on: zhMode === 'zh-hanzi' }" @click="zhMode = 'zh-hanzi'">中文输入</button>
       </AppHeader>
@@ -55,6 +64,7 @@ function openEn(id: string) {
             <div class="info">
               <b>{{ c.title }}</b>
               <span class="desc">{{ c.desc }}</span>
+              <span v-if="resumeTitle(c.id)" class="resume">继续：{{ resumeTitle(c.id) }}</span>
             </div>
             <span class="count">{{ zhCount[c.id] }} 篇 ›</span>
           </button>
@@ -132,9 +142,15 @@ function openEn(id: string) {
   font-size: 22px;
 }
 
-.desc {
+.desc,
+.resume {
   font-size: 14px;
   color: var(--muted);
+}
+
+.resume {
+  color: var(--primary-dark);
+  font-weight: 600;
 }
 
 .count {
