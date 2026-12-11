@@ -1,5 +1,5 @@
-/** 恢复游戏中心时改为 true。路由和游戏页面都还在。 */
-export const GAMES_ENABLED = false
+/** 改为 false 时，首页点击打字游戏只提示不可用，游戏路由也会回到首页。 */
+export const GAMES_ENABLED = true
 
 const NOTICE_KEY = 'kt:games-unavailable'
 

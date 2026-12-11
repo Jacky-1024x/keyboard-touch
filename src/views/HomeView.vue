@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { records } from '@/stores/records'
 import { settings } from '@/stores/settings'
-import { takeGamesUnavailableNotice } from '@/core/games-access'
+import { GAMES_ENABLED, takeGamesUnavailableNotice } from '@/core/games-access'
 
 const modules = [
   { to: '/basic', icon: '⌨️', title: '基础键盘', desc: '认识键位，学习正确指法', color: '#60a5fa', disabled: false },
@@ -10,7 +10,14 @@ const modules = [
   { to: '/articles/en', icon: '📖', title: '英文文章', desc: '小短文，练连贯输入', color: '#a78bfa', disabled: false },
   { to: '/articles/zh', icon: '🀄', title: '中文文章', desc: '拼音打字 / 中文输入', color: '#f87171', disabled: false },
   { to: '/custom', icon: '✏️', title: '自定义练习', desc: '粘贴任意中英文来练', color: '#fbbf24', disabled: false },
-  { to: '/games', icon: '🎈', title: '打字游戏', desc: '暂时不可用', color: '#fb7185', disabled: true },
+  {
+    to: '/games',
+    icon: '🎈',
+    title: '打字游戏',
+    desc: GAMES_ENABLED ? '边玩边练，越打越快' : '暂时不可用',
+    color: '#fb7185',
+    disabled: !GAMES_ENABLED,
+  },
 ]
 
 const gamesClosed = ref(false)
